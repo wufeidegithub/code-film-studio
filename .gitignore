@@ -1,0 +1,9 @@
+# 依赖与生成物
+node_modules/
+vendor/
+studio/out/
+films/
+studio/__pycache__/
+__pycache__/
+*.pyc
+.DS_Store

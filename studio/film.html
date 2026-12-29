@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>纯代码建模 · 每日半导体 27 条</title>
+<style>
+  html, body { margin: 0; padding: 0; background: #05070a; }
+  canvas#c { display: block; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script type="module">
+import { THREE, DUR, createRenderer } from './kit.js';
+import { DAYS } from './days.js';
+
+const q = new URLSearchParams(location.search);
+const day = q.get('day');
+const clip = parseInt(q.get('clip') || '1', 10);
+const W = parseInt(q.get('w') || '720', 10);
+const H = parseInt(q.get('h') || '1280', 10);
+
+const canvas = document.getElementById('c');
+canvas.width = W; canvas.height = H;
+canvas.style.width = W + 'px'; canvas.style.height = H + 'px';
+
+const renderer = createRenderer(canvas, W, H);
+const camera = new THREE.PerspectiveCamera(34, W / H, 0.02, 120);
+
+const def = DAYS[day];
+if (!def) throw new Error('unknown day ' + day);
+const film = def.clips[clip - 1].build(renderer);
+
+function renderAt(t) {
+  t = Math.max(0, Math.min(DUR, t));
+  film.track(camera, t);
+  if (film.animate) film.animate(t);
+  renderer.render(film.scene, camera);
+}
+window.__renderAt = renderAt;
+window.__grab = (type = 'image/jpeg', quality = 0.95) => canvas.toDataURL(type, quality);
+window.__meta = { day, clip, title: def.clips[clip - 1].title, theme: def.theme };
+
+const capture = q.has('capture');
+if (!capture) {
+  const t0 = performance.now();
+  (function loop() {
+    renderAt(((performance.now() - t0) / 1000) % DUR);
+    requestAnimationFrame(loop);
+  })();
+} else {
+  renderAt(0);
+}
+window.__ready = true;
+</script>
+</body>
+</html>
