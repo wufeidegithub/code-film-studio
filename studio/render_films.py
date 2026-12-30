@@ -2,7 +2,7 @@
 """纯代码建模成片渲染：film.html（Three.js 场景）→ 无头 Chromium 逐帧 → ffmpeg → 9:16 8s MP4
 用法:
   python3 render_films.py preview 2026-12-18 1         # 三个时间点样张 → out/preview/
-  python3 render_films.py full                         # 27 条全渲染 → ../films/YYYY-MM-DD/clipN.mp4
+  python3 render_films.py full                         # 36 条全渲染 → ../films/YYYY-MM-DD/clipN.mp4
   python3 render_films.py full 2026-12-18 1            # 只渲染指定一条
 """
 import base64
@@ -23,12 +23,12 @@ HERE = Path(__file__).resolve().parent
 OUT = HERE / "out"
 FILMS = HERE.parent / "films"
 def _find_chrome():
-    """优先用环境变量 CHROME_PATH；未设置时用 Playwright 自带的 Chromium。"""
+    """优先用环境变量 CHROME_PATH；未设置时用系统/Playwright 自带的 Chromium，找不到返回 None 交给 Playwright 默认。"""
     env = os.environ.get("CHROME_PATH")
     if env and Path(env).exists():
         return env
-    for c in ("/opt/vm/preinstall/ms-playwright/chromium-1169/chrome-linux/chrome",
-              "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome"):
+    for c in ("/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome",
+              "/opt/vm/preinstall/ms-playwright/chromium-1169/chrome-linux/chrome"):
         if Path(c).exists():
             return c
     return None
@@ -78,7 +78,7 @@ def main():
     clip_arg = int(sys.argv[3]) if len(sys.argv) > 3 else None
 
     days = ["2026-12-18", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23",
-            "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29"]
+            "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30"]
     jobs = [(d, c) for d in days for c in (1, 2, 3)]
     if day_arg:
         jobs = [(d, c) for (d, c) in jobs if d == day_arg and (clip_arg is None or c == clip_arg)]
