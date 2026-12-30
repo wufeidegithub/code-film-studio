@@ -25,6 +25,62 @@ export function waferTexture(kind = 'silicon', size = 2048) {
       return;
     }
 
+    if (kind === 'photonics') {
+      // 8 英寸硅光晶圆：冷银底 + 薄膜干涉青/紫晕 + 6×6 光芯片场（波导束 / 微环 / 光栅耦合器点阵）
+      const bg = g.createRadialGradient(C * 0.9, C * 0.82, 10, C, C, R);
+      bg.addColorStop(0, '#d0dae5'); bg.addColorStop(0.5, '#b6c5d4'); bg.addColorStop(1, '#93a2b4');
+      g.fillStyle = bg; g.fillRect(0, 0, size, size);
+      const hues = ['rgba(110,200,215,0.20)', 'rgba(140,130,215,0.16)', 'rgba(90,160,230,0.16)', 'rgba(120,215,190,0.14)'];
+      for (let i = 0; i < 16; i++) {
+        const x = rnd() * size, y = rnd() * size, r = 260 + rnd() * 420;
+        const rg = g.createRadialGradient(x, y, 0, x, y, r);
+        rg.addColorStop(0, hues[i % 4]); rg.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rg; g.fillRect(x - r, y - r, 2 * r, 2 * r);
+      }
+      g.save(); g.beginPath(); g.arc(C, C, R - 3, 0, Math.PI * 2); g.clip();
+      const ND = 6, pitch = size / ND, street = 14;
+      const tints = ['#bfd0e0', '#b7ccd6', '#c3c8e0', '#b9d3e2', '#c6d4dc', '#b4c6da'];
+      for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) {
+        const cx = C + i * pitch, cy = C + j * pitch;
+        if (Math.hypot(cx - C, cy - C) > R + pitch * 0.45) continue;
+        const x0 = cx - pitch / 2 + street, y0 = cy - pitch / 2 + street, w = pitch - street * 2, h = w;
+        g.globalAlpha = 0.6; g.fillStyle = tints[Math.floor(rnd() * tints.length)]; g.fillRect(x0, y0, w, h); g.globalAlpha = 1;
+        g.save(); g.beginPath(); g.rect(x0, y0, w, h); g.clip();
+        // 波导束：3 组带 45° 弯的亮线
+        g.strokeStyle = 'rgba(240,252,255,0.62)'; g.lineWidth = 2.6; g.lineCap = 'round';
+        for (let b = 0; b < 3; b++) {
+          const yb = y0 + h * 0.16 + b * h * 0.11;
+          const xb = x0 + w * (0.46 + b * 0.04);
+          for (let k = 0; k < 4; k++) {
+            const yy = yb + k * 7;
+            g.beginPath(); g.moveTo(x0 + 6, yy); g.lineTo(xb + k * 7, yy); g.lineTo(xb + k * 7 + 22, yy - 22); g.lineTo(x0 + w - 8, yy - 22); g.stroke();
+          }
+        }
+        // 微环谐振器 3 个
+        g.strokeStyle = 'rgba(246,253,255,0.7)'; g.lineWidth = 3;
+        for (let r = 0; r < 3; r++) {
+          const rr = 11 + r * 5 + rnd() * 4, rx = x0 + w * (0.24 + r * 0.27), ry = y0 + h * (0.66 + (r % 2) * 0.08);
+          g.beginPath(); g.arc(rx, ry, rr, 0, Math.PI * 2); g.stroke();
+        }
+        // 光栅耦合器点阵 ×2
+        g.fillStyle = 'rgba(244,252,255,0.85)';
+        for (const gx of [x0 + w * 0.12, x0 + w * 0.74]) {
+          for (let a = 0; a < 9; a++) for (let b2 = 0; b2 < 6; b2++) {
+            g.beginPath(); g.arc(gx + a * 6.5, y0 + h * 0.80 + b2 * 6.5, 1.9, 0, Math.PI * 2); g.fill();
+          }
+        }
+        g.restore();
+        g.strokeStyle = 'rgba(250,252,255,0.38)'; g.lineWidth = 2; g.strokeRect(x0, y0, w, h);
+        g.strokeStyle = 'rgba(28,34,42,0.85)'; g.lineWidth = 7;
+        g.strokeRect(cx - pitch / 2 + street / 2, cy - pitch / 2 + street / 2, pitch - street, pitch - street);
+      }
+      const edge2 = g.createRadialGradient(C, C, R * 0.9, C, C, R);
+      edge2.addColorStop(0, 'rgba(120,130,142,0)'); edge2.addColorStop(0.86, 'rgba(96,106,120,0.30)'); edge2.addColorStop(1, 'rgba(70,78,90,0.85)');
+      g.fillStyle = edge2; g.beginPath(); g.arc(C, C, R, 0, Math.PI * 2); g.fill();
+      g.restore();
+      return;
+    }
+
     if (kind === 'sic') {
       // 深灰近黑 SiC 衬底：低对比芯片格 + 蓝灰镜面反光
       const bg = g.createRadialGradient(C * 0.9, C * 0.85, 10, C, C, R);
@@ -876,5 +932,120 @@ export function makeMlccFeeder() {
   roll.rotation.x = Math.PI / 2; g.add(roll);
   g.add(box(0.05, 0.22, 0.05, paint, -0.16, 0.11, 0.06));
   g.add(mesh(new THREE.SphereGeometry(0.016, 8, 8), emissive(0x9cc2ff, 2.2), 0.21, 0.09, 0.17));
+  return g;
+}
+
+/* ---------------- 硅光芯片道具组：12-30 新主线 ---------------- */
+export function makePhotonicsStack() {
+  // SOI 硅光剖面：Si 衬底 / BOX 埋氧 / Si 器件层（光栅耦合器 + 渐窄波导 + 微环 + 锗探测器）/ SiN 波导层 / 金属电极 + 对准光栅的光纤
+  const g = new THREE.Group();
+  const siSub = std(0x707b88, 0.4, 0.85);
+  const boxOx = phys(0x17323f, { roughness: 0.16, metalness: 0.3, clearcoat: 0.85, clearcoatRoughness: 0.1, envMapIntensity: 1.1 });
+  const siDev = std(0xa9b6c4, 0.26, 0.88, { envMapIntensity: 1.25 });
+  const groove = std(0x27323e, 0.45, 0.4);
+  const sinM = std(0x8fa9c4, 0.28, 0.75, { envMapIntensity: 1.2 });
+  const geM = std(0x5d6874, 0.28, 0.8, { envMapIntensity: 1.15 });
+  const al = std(0xd3dae2, 0.22, 0.98, { envMapIntensity: 1.3 });
+  const gold = std(0xc8a45c, 0.3, 1.0, { envMapIntensity: 1.2 });
+  const glow = emissive(0xa6d8ff, 1.4);
+
+  // 1) Si 衬底 / 2) BOX 埋氧层 / 3) Si 器件层 slab（前切面 z=0.30，纵深 0.72，中心 z=-0.06）
+  g.add(box(1.9, 0.34, 0.72, siSub, 0, -0.35, -0.06));
+  g.add(box(1.9, 0.18, 0.72, boxOx, 0, -0.09, -0.06));
+  g.add(box(1.9, 0.055, 0.72, siDev, 0, 0.0275, -0.06));
+
+  // 4) 光栅耦合器：宽衬底台（x -0.90..-0.54，z 0..0.24）+ 10 条刻蚀沟槽
+  g.add(box(0.36, 0.035, 0.24, siDev, -0.72, 0.0725, 0.12));
+  for (let k = 0; k < 10; k++) g.add(box(0.013, 0.011, 0.24, groove, -0.876 + k * 0.032, 0.0885, 0.12));
+
+  // 5) 两级锥形过渡 → 脊形波导（x -0.34..0.32，z 0.0925..0.1475）
+  g.add(box(0.12, 0.075, 0.17, siDev, -0.50, 0.0925, 0.12));
+  g.add(box(0.10, 0.075, 0.11, siDev, -0.39, 0.0925, 0.12));
+  g.add(box(0.66, 0.075, 0.055, siDev, -0.01, 0.0925, 0.12));
+
+  // 6) 微环谐振器（贴着总线波导 -z 侧）+ 两根金属微加热电极条
+  const ring = mesh(new THREE.TorusGeometry(0.10, 0.018, 12, 72), siDev, -0.08, 0.100, -0.028);
+  ring.rotation.x = Math.PI / 2; g.add(ring);
+  g.add(box(0.055, 0.010, 0.045, gold, -0.16, 0.137, -0.10));
+  g.add(box(0.055, 0.010, 0.045, gold, 0.00, 0.137, -0.10));
+
+  // 7) SiN 氮化硅波导层（低损耗，另一层布线，位于主通道后侧）
+  g.add(box(1.50, 0.05, 0.06, sinM, -0.10, 0.20, -0.20));
+  g.add(box(0.90, 0.05, 0.06, sinM, 0.02, 0.20, -0.31));
+
+  // 8) 锗光电探测器（外延在 Si 上，x 0.30..0.56）+ 顶部两块金属电极 + 引线 + 金焊盘
+  g.add(box(0.26, 0.19, 0.20, geM, 0.43, 0.15, 0.12));
+  g.add(box(0.26, 0.010, 0.20, std(0x8a95a3, 0.25, 0.85), 0.43, 0.245, 0.12));
+  g.add(box(0.06, 0.02, 0.15, al, 0.355, 0.255, 0.12));
+  g.add(box(0.06, 0.02, 0.15, al, 0.505, 0.255, 0.12));
+  g.add(box(0.17, 0.018, 0.045, al, 0.615, 0.256, 0.12));
+  g.add(box(0.10, 0.012, 0.11, gold, 0.70, 0.270, 0.12));
+
+  // 9) 波导里的一线光（沿脊形波导顶面，读作“光被导进探测器”）
+  g.add(box(0.90, 0.006, 0.012, glow, -0.16, 0.132, 0.12));
+
+  // 10) 倾斜光纤（对准光栅）+ 金属夹持环 + 极淡的光束锥
+  const fiber = new THREE.Group();
+  const clad = phys(0xd8e6ef, { roughness: 0.1, metalness: 0.0, transparent: true, opacity: 0.45, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.3 });
+  const coreM = emissive(0xbfe3ff, 0.8);
+  const FL = 0.62;
+  fiber.add(cyl(0.048, 0.048, FL, 24, clad, 0, FL / 2, 0));
+  fiber.add(cyl(0.013, 0.013, FL + 0.006, 12, coreM, 0, FL / 2, 0));
+  fiber.add(cyl(0.016, 0.016, 0.006, 12, emissive(0xd9f0ff, 2.2), 0, 0.003, 0));
+  fiber.add(cyl(0.058, 0.058, 0.07, 20, std(0xc7d0da, 0.25, 0.95), 0, 0.20, 0));
+  fiber.position.set(-0.72, 0.17, 0.12); fiber.rotation.z = -0.24; g.add(fiber);
+  const beam = mesh(new THREE.ConeGeometry(0.052, 0.085, 20, 1, true),
+    new THREE.MeshBasicMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.15, side: THREE.DoubleSide, depthWrite: false }), -0.72, 0.131, 0.12);
+  g.add(beam);
+
+  g.userData.glow = glow;
+  g.userData.coreMat = coreM;
+  return g;
+}
+
+export function makeOpticalModule() {
+  // 1.6T 硅光光模块（OSFP 风格）：金属壳 + 后段鳍片顶盖 + 前段剖开（硅光 PIC / CW 激光器 / 玻璃光纤阵列）+ MPO 插头 + 8 芯光纤带
+  const g = new THREE.Group();
+  const shell = std(0xb4bec9, 0.34, 0.75, { envMapIntensity: 1.2 });
+  const dark = std(0x1d2329, 0.5, 0.4);
+  const steel = std(0xcfd8e1, 0.22, 1.0);
+  const aqua = std(0x7fc6d0, 0.42, 0.12);
+  const glass = phys(0xcfe2ec, { roughness: 0.1, metalness: 0.05, transparent: true, opacity: 0.55, clearcoat: 1.0 });
+  const gold = std(0xc8a45c, 0.3, 1.0);
+  const glow = emissive(0x7fc0e8, 0.62);
+  const L = 1.0, W = 0.36, H = 0.15;
+  // 底壳 + 侧壁 + 前面板
+  g.add(box(L, 0.022, W, shell, 0, 0.011, 0));
+  // 侧壁：后段全高，前段剖开只留矮唇边（露出内部 PIC / 光纤阵列）
+  for (const sz of [-1, 1]) {
+    g.add(box(0.46, H, 0.018, shell, -0.27, H / 2, sz * (W / 2 - 0.009)));
+    g.add(box(0.54, 0.030, 0.018, shell, 0.23, 0.015, sz * (W / 2 - 0.009)));
+  }
+  g.add(box(0.02, H, W, shell, L / 2, H / 2, 0));
+  // 后段顶盖（+ 散热鳍片）；前段剖开露内部
+  g.add(box(0.46, 0.018, W, shell, -0.27, H + 0.004, 0));
+  for (let k = 0; k < 9; k++) g.add(box(0.44, 0.038, 0.012, steel, -0.27, H + 0.028, -0.14 + k * 0.035));
+  // 内部载板
+  g.add(box(0.46, 0.012, 0.30, pcbMaterial(0x1c3a33), 0.24, 0.028, 0));
+  // 硅光 PIC（深色 die + 4 条发光线 = 波导里的光）
+  g.add(box(0.24, 0.02, 0.21, std(0x27313d, 0.22, 0.6), 0.19, 0.046, 0));
+  for (let k = 0; k < 4; k++) g.add(box(0.20, 0.003, 0.005, glow, 0.19, 0.058, -0.06 + k * 0.04));
+  // CW 激光器 die + 金电极
+  g.add(box(0.12, 0.05, 0.09, std(0x394652, 0.3, 0.7), 0.02, 0.060, -0.01));
+  g.add(box(0.10, 0.008, 0.05, gold, 0.02, 0.089, -0.01));
+  // 玻璃光纤阵列块（FAU）+ 8 芯光纤 + 光纤带护套 + MPO 插头
+  g.add(box(0.12, 0.05, 0.21, glass, 0.37, 0.050, 0));
+  const fibM = std(0x5fb9c6, 0.45, 0.05);
+  for (let k = 0; k < 8; k++) {
+    const z = -0.0665 + k * 0.019;
+    const fb = cyl(0.0046, 0.0046, 0.66, 8, fibM, 0.77, 0.076, z);
+    fb.rotation.z = Math.PI / 2; g.add(fb);
+  }
+  g.add(box(0.60, 0.004, 0.155, std(0x6dbbc6, 0.42, 0.1), 0.78, 0.0645, 0));
+  g.add(box(0.12, 0.092, 0.19, std(0x2e6fa3, 0.42, 0.2), 0.555, 0.060, 0));
+  g.add(box(0.05, 0.060, 0.15, std(0x9fd3e0, 0.4, 0.15), 0.635, 0.060, 0));
+  // 前面板 MPO 口（黑）
+  g.add(box(0.012, 0.07, 0.16, dark, L / 2 + 0.008, H / 2, 0));
+  g.userData.glow = glow;
   return g;
 }
