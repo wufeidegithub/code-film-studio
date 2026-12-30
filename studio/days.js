@@ -1,14 +1,15 @@
-// days.js —— 9 天 × 3 条 = 27 条「纯代码建模」分镜：每条都是独立 Scene + 相机时间线
+// days.js —— 12 天 × 3 条 = 36 条「纯代码建模」分镜：每条都是独立 Scene + 相机时间线
 import {
   THREE, setBackdrop, applyEnv, camTrack, makeFloor, addKeyLight, addRimLight, addFillLight,
-  std, emissive, mesh, box, cyl, roundedPlate
+  std, phys, emissive, mesh, box, cyl, roundedPlate, tubeBetween
 } from './kit.js';
 import {
   makeWafer, makeStage, addArm, addWorker, buildHall, makeChipModule, makeBallModule, makePartsGroup,
   makeMaskPlate, makeAccelCard, makePowerModule, makeEcuModule, makeServerBoard, makeInstrumentCabinet,
   makeProbeRing, makeOfficeDesk, makeLithoStation, pcbMaterial,
   makeHbmCube, makeThinningStation,
-  makeMlccPart, makeMlccStack, makeMlccReel, makeCarrierTape, makeMlccFeeder
+  makeMlccPart, makeMlccStack, makeMlccReel, makeCarrierTape, makeMlccFeeder,
+  makePhotonicsStack, makeOpticalModule
 } from './props.js';
 import { patternTexture } from './patterns.js';
 
@@ -801,6 +802,137 @@ export const DAYS = {
               { t: 8, pos: [0.2, 1.8, 6.0], look: [0, 0.25, -1.5], fov: 34 },
             ]),
             animate: (t) => { }
+          };
+        }
+      },
+    ]
+  },
+
+  /* ------------------------------------------------------------------ 12-30 */
+  '2026-12-30': {
+    theme: '国内首条 8 英寸硅光量产线通线：硅光晶圆 → 光栅/波导/锗探测器剖面 → 1.6T 光模块',
+    clips: [
+      {
+        title: '硅光晶圆 · 8 英寸光芯片晶圆与光纤探针登场',
+        build(renderer) {
+          renderer.toneMappingExposure = 0.97;
+          const scene = studioScene(renderer);
+          buildHall(scene, { mode: 'equip', rows: 5, zStart: -2.8 });
+          // 底座 + 8 英寸硅光晶圆（stage 0.86 / chuckR 0.82）
+          scene.add(box(2.1, 0.44, 2.1, std(0x262d34, 0.5, 0.5), 0, -0.80, 0));
+          scene.add(makeStage({ wafer: false, chuckR: 0.82, scale: 0.86 }));
+          const wafer = makeWafer('photonics', 0.82 * 0.95 * 0.86, 0.018);
+          wafer.position.set(0, 0.001, 0); scene.add(wafer);
+          const paint = std(0xb2bbc4, 0.42, 0.55), steel = std(0xcfd8e1, 0.22, 1.0);
+          // 检测头门架：立柱（右后）+ 横臂 + 检测头（镜筒 / 物镜 / 环形光源 / 升降轴 / 滑块）
+          scene.add(box(0.10, 1.28, 0.11, paint, 1.04, 0.60, -0.22));
+          scene.add(box(0.86, 0.075, 0.09, paint, 0.61, 1.20, -0.22));
+          const head = new THREE.Group();
+          head.add(cyl(0.060, 0.060, 0.24, 22, paint, 0, 0.26, 0));
+          head.add(cyl(0.052, 0.036, 0.16, 22, steel, 0, 0.08, 0));
+          head.add(cyl(0.036, 0.036, 0.006, 20, emissive(0xcfe6ff, 1.0), 0, 0.002, 0));
+          const ringM = emissive(0xe6f2ff, 1.4);
+          const ringL = mesh(new THREE.TorusGeometry(0.078, 0.012, 10, 36), ringM, 0, 0.022, 0);
+          ringL.rotation.x = Math.PI / 2; head.add(ringL);
+          head.add(cyl(0.028, 0.028, 0.50, 14, steel, 0, 0.64, 0));
+          head.add(box(0.17, 0.11, 0.16, paint, 0, 0.88, 0));
+          head.position.set(0.30, 0.32, -0.20); scene.add(head);
+          // 左侧光纤探针：位移台 + 玻璃光纤阵列块 + 4 根探针纤 + 尾纤
+          scene.add(box(0.26, 0.16, 0.22, paint, -1.02, 0.08, 0.10));
+          scene.add(box(0.13, 0.07, 0.13, steel, -0.86, 0.085, 0.10));
+          scene.add(box(0.15, 0.045, 0.14, phys(0xcfe2ec, { roughness: 0.1, metalness: 0.05, transparent: true, opacity: 0.6, clearcoat: 1.0 }), -0.74, 0.082, 0.10));
+          const aqua = std(0x86cbd4, 0.42, 0.12);
+          for (let k = 0; k < 4; k++) {
+            const fb = cyl(0.0062, 0.0062, 0.19, 10, aqua, -0.575, 0.082, 0.055 + k * 0.03);
+            fb.rotation.z = Math.PI / 2; scene.add(fb);
+            scene.add(mesh(new THREE.SphereGeometry(0.008, 10, 8), emissive(0xbfe4ff, 1.2), -0.482, 0.082, 0.055 + k * 0.03));
+          }
+          scene.add(tubeBetween(new THREE.Vector3(-0.80, 0.11, 0.16), new THREE.Vector3(-1.32, 0.34, 0.36), 0.030, 0.030, aqua, 12));
+          scene.add(tubeBetween(new THREE.Vector3(-0.80, 0.08, 0.19), new THREE.Vector3(-1.30, 0.30, 0.52), 0.020, 0.020, std(0x9aa3ae, 0.5, 0.3), 10));
+          addWorker(scene, 1.35, -2.6, FLOOR, 1);
+          addWorker(scene, -1.35, -2.7, FLOOR, 1);
+          hallLights(scene);
+          addKeyLight(scene, 0xeaf2ff, 30, [0.25, 2.0, 1.7], [0.08, 0.25, 0.0], 0.9);
+          return {
+            scene,
+            track: camTrack([
+              { t: 0, pos: [0.2, 1.85, 5.1], look: [0.0, 0.25, -0.03], fov: 36 },
+              { t: 3.2, pos: [0.55, 1.15, 2.85], look: [-0.02, 0.14, 0.0], fov: 32 },
+              { t: 5.6, pos: [0.42, 0.74, 1.52], look: [0.24, 0.08, 0.08], fov: 28 },
+              { t: 8, pos: [0.30, 0.40, 0.98], look: [0.20, 0.03, 0.10], fov: 26 },
+            ]),
+            animate: (t) => {
+              wafer.rotation.y = t * 0.07;
+              ringM.emissiveIntensity = 1.4 + 0.45 * Math.sin(t * 1.7);
+            }
+          };
+        }
+      },
+      {
+        title: '光子剖面 · 光栅耦合器 · 硅波导 · 微环 · 锗探测器',
+        build(renderer) {
+          const scene = studioScene(renderer, { env: 'dim', bg: ['#0a0e13', '#070a0e', '#030405'], fog: [0x05070a, 0.02], floor: false });
+          renderer.toneMappingExposure = 1.15;
+          scene.add(box(2.16, 0.05, 0.98, std(0x1a2027, 0.4, 0.5), 0, -0.545, -0.06));
+          const st = makePhotonicsStack(); scene.add(st);
+          addKeyLight(scene, 0xeaf2ff, 26, [0.8, 1.6, 1.6], [0, 0.05, 0], 0.85);
+          addRimLight(scene, 0xbcd4ff, 18, [-1.2, 1.0, -0.8], [0, 0.05, 0]);
+          addFillLight(scene, 0xffffff, 11, [0.2, 1.05, 1.3], [0, 0.05, 0]);
+          return {
+            scene,
+            track: camTrack([
+              { t: 0, pos: [0.90, 1.38, 3.15], look: [-0.12, -0.14, 0.02], fov: 30 },
+              { t: 3.0, pos: [-0.02, 0.72, 2.05], look: [-0.50, 0.10, 0.12], fov: 24 },
+              { t: 5.2, pos: [0.05, 1.02, 1.98], look: [-0.10, 0.08, -0.02], fov: 23 },
+              { t: 8, pos: [0.55, 0.40, 2.05], look: [0.47, -0.02, 0.12], fov: 23 },
+            ]),
+            animate: (t) => {
+              st.rotation.y = Math.sin(t * 0.2) * 0.02;
+              const gl = st.userData.glow; if (gl) gl.emissiveIntensity = 1.35 + 0.22 * Math.sin(t * 1.9);
+            }
+          };
+        }
+      },
+      {
+        title: '1.6T 光模块 · 硅光引擎、光纤阵列与交换面板',
+        build(renderer) {
+          const scene = studioScene(renderer, { env: 'datacenter', bg: ['#131a22', '#090d12', '#030507'], fog: [0x070a0e, 0.03] });
+          renderer.toneMappingExposure = 1.12;
+          buildHall(scene, { mode: 'racks', rows: 5, zStart: -2.9, spread: 1.5 });
+          scene.add(box(2.75, 0.09, 1.9, std(0x2a3037, 0.45, 0.5), 0, -0.045, 0));
+          scene.add(box(2.2, 0.03, 1.1, pcbMaterial(0x1e3a33), 0, 0.015, -0.02));
+          // 1U 交换面板 + 8 个笼子（状态灯 + 3 个已插模块）
+          scene.add(box(2.2, 0.26, 0.42, std(0x2f353c, 0.45, 0.45), 0, 0.16, -0.52));
+          const cage = std(0xb6c0ca, 0.3, 0.88);
+          for (let k = 0; k < 8; k++) {
+            const cx = -0.77 + k * 0.22;
+            scene.add(box(0.19, 0.10, 0.03, cage, cx, 0.16, -0.30));
+            scene.add(box(0.155, 0.062, 0.012, std(0x0b0f14, 0.6, 0.2), cx, 0.16, -0.283));
+            scene.add(mesh(new THREE.SphereGeometry(0.011, 8, 8), emissive(0x8fd0ff, 1.6), cx + 0.075, 0.215, -0.292));
+            if (k === 1 || k === 4 || k === 6) {
+              scene.add(box(0.172, 0.085, 0.10, std(0xb4bec9, 0.34, 0.75), cx, 0.16, -0.225));
+              scene.add(box(0.03, 0.05, 0.02, std(0x2e6fa3, 0.42, 0.2), cx, 0.16, -0.170));
+            }
+          }
+          // 台面上的 1.6T 光模块（剖开顶盖：PIC / 激光器 / 光纤阵列 / MPO + 光纤带）
+          const mod = makeOpticalModule();
+          mod.position.set(-0.30, 0.030, 0.10);
+          scene.add(mod);
+          addWorker(scene, 1.5, -2.4, FLOOR, 1);
+          hallLights(scene);
+          addKeyLight(scene, 0xeaf2ff, 28, [0.3, 2.0, 1.4], [-0.1, 0.08, 0.1], 0.92);
+          return {
+            scene,
+            track: camTrack([
+              { t: 0, pos: [0.05, 0.70, 1.05], look: [-0.10, 0.06, 0.08], fov: 28 },
+              { t: 3.2, pos: [0.25, 0.92, 1.85], look: [-0.20, 0.07, 0.04], fov: 30 },
+              { t: 5.6, pos: [0.42, 1.32, 3.15], look: [-0.10, 0.08, -0.15], fov: 32 },
+              { t: 8, pos: [0.22, 1.80, 5.9], look: [0.0, 0.25, -1.4], fov: 34 },
+            ]),
+            animate: (t) => {
+              const gl = mod.userData.glow;
+              if (gl) gl.emissiveIntensity = 0.60 + 0.15 * Math.sin(t * 2.1);
+            }
           };
         }
       },
