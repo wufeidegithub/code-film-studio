@@ -31,8 +31,10 @@ code-film-studio/
 │  ├─ props.js          共享道具库：晶圆(硅/SiC)·吸盘·载台·机械臂及夹爪·工人·洁净厅(设备列/机柜列)·
 │  │                    芯片模组·植球模组·零件组·掩模版·加速卡·功率模块·ECU·服务器主板·
 │  │                    量检测机柜·探针环·办公工位·双屏·光刻机台·HBM4E cube / 减薄工位 / MLCC /
-│  │                    硅光(SOI 剖面·光栅耦合器·微环·锗探测器·光模块·光纤带)·
-│  │                    刻蚀(6 腔 ICP 集群机台·带孔挤出刻蚀结构·ICP 腔体剖面)
+│  │                    硅光(SOI 剖面·光栅耦合器·微环·锗探测器·光模块·光纤带)
+│  ├─ props_etch.js     2026-12-31 刻蚀专场道具（独立模块，保持 props.js 与上游一致）：
+│  │                    etchWaferTexture / makeEtchWafer / makeEtchTool / makeEtchProfile / makeEtchChamber
+│  │                    （6 腔 ICP 集群机台·带孔挤出刻蚀结构·ICP 腔体剖面）
 │  ├─ patterns.js       9 张 4096² 微距贴图（Canvas 程序化绘制）：
 │  │                    interconnect / stack / hbm / litho / tsv / sic / valve / mask / eda
 │  ├─ days.js           13 天 × 3 条场景配置：标题 + 机位关键帧 + 灯光/曝光 + 物体动画
@@ -99,7 +101,7 @@ python3 -m http.server 8000
 ## 实现要点
 
 - **纯程序化贴图**：`kit.js` 的 `canvasTex` + `patterns.js` 的 9 个 DRAW 函数（4096²，逻辑坐标系 2048² 放大 2 倍绘制）；`MeshPhysicalMaterial` 带 `bumpMap`（同贴图）与 clearcoat，让剖面图在斜光下有轻微浮雕感。
-- **刻蚀专场（12-31）**：`waferTexture('etch')` 新增 12 英寸刻蚀图形晶圆（6×6 die：fin 光栅竖线束 / 接触孔暗点阵列 / 长沟槽列）；`props.js` 新增 `makeEtchTool()`（6 腔集群机台：底座 + 前端装载柜 + 双 FOUP + 双 load lock + 六边形 VTM + 左右各 3 个工艺腔）、`makeEtchProfile()`（真实开孔：`THREE.Shape` + holes + `ExtrudeGeometry` 逐层挤出，4 对氧化硅/氮化硅叠层 + 硬掩模，12 圆孔 + 2 长圆沟槽）与 `makeEtchChamber()`（腔体剖面：腔壁 + 透明釉面陶瓷穹顶 + 等离子体发光体 + 6 圈铜线圈 + RF 匹配盒 + 匀气喷淋盘 30 孔 + 多区静电吸盘 + 12 英寸 `etch` 晶圆）；clip1 末帧 d≈2.0 让「穹顶 + 铜线圈 + 观察窗」同框，clip2 全程 d≥1.4，clip3 复用 5 台机台旋转 90° 成排 + 前景晶圆台 + AGV + 2 名工人。
+- **刻蚀专场（12-31）**：新增 `props_etch.js`（独立模块，保持 `props.js` 与上游一致；含 `etchWaferTexture / makeEtchWafer`）：`makeEtchTool()`（6 腔集群机台：底座 + 前端装载柜 + 双 FOUP + 双 load lock + 六边形 VTM + 左右各 3 个工艺腔）、`makeEtchProfile()`（真实开孔：`THREE.Shape` + holes + `ExtrudeGeometry` 逐层挤出，4 对氧化硅/氮化硅叠层 + 硬掩模，12 圆孔 + 2 长圆沟槽）与 `makeEtchChamber()`（腔体剖面：腔壁 + 透明釉面陶瓷穹顶 + 等离子体发光体 + 6 圈铜线圈 + RF 匹配盒 + 匀气喷淋盘 30 孔 + 多区静电吸盘 + 12 英寸 `etch` 晶圆）；clip1 末帧 d≈2.0 让「穹顶 + 铜线圈 + 观察窗」同框，clip2 全程 d≥1.4，clip3 复用 5 台机台旋转 90° 成排 + 前景晶圆台 + AGV + 2 名工人。
 - **硅光专场（12-30）**：`waferTexture('photonics')` 新增 8 英寸硅光晶圆贴图（6×6 场区、波导束 45° 弯、微环、光栅点阵、划片槽）；`props.js` 新增 `makePhotonicsStack()`（SOI 剖面：衬底 / BOX / 器件层 / 光栅耦合器 / 脊形波导 / 微环 / 锗探测器 / 倾斜光纤）与 `makeOpticalModule()`（1.6T OSFP 风格：后段全高壳 + 鳍片顶盖，前段剖开露 PIC / 激光器 / 玻璃 FAU / 8 芯光纤 / MPO）；clip2 为三维剖面近摄（机位距离 ≥1.95m、fov 23~24 保证四层结构可读），clip3 从模块内部特写后拉到机柜通道。
 - **微距取景参数**：`macroClip(renderer, pat, dir, { zoom, center, exposure })` —— `zoom>1` 时贴图 RepeatWrapping 并重设 `repeat/offset`，让 9:16 窄视野覆盖更大比例图形（stack 2.0 / tsv 2.0 / valve 2.4 并居中到 `center:[1024,870]`）；`exposure` 单独压高光（litho 0.7、sic 0.85、valve 0.92）。
 - **大厅镜头**：`buildHall({mode:'equip'|'racks'})` 生成两列设备 / 机柜；`hallLights` = 半球环境光 + 主聚光 + 侧逆光 + 补光。机柜（racks）有打孔面板 Canvas 贴图 + 顶部蓝色灯条 + 3 颗状态灯点；设备（equip）有前面板 / 观察窗 / 冷白灯带 / 状态灯点。
@@ -110,7 +112,7 @@ python3 -m http.server 8000
 
 ## 新增一天的分镜
 
-1. 在 `props.js` 补齐缺少的道具（纯几何 + Canvas 贴图，不引外部素材）。
+1. 在 `props.js` 补齐缺少的道具（纯几何 + Canvas 贴图，不引外部素材）；专题道具也可单独成模块（如 `props_etch.js`）。
 2. 在 `days.js` 的 `DAYS` 里加一条：`theme` + `clips: [{title, build(renderer){...}}, ...]`，每条 `build` 返回 `{scene, track(camera,t), animate?}`。
 3. 在 `render_films.py` 的 `days` 列表里加上新日期，先 `preview` 看 0/4/8 s 三帧，再 `full` 出片。
 
