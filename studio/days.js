@@ -1,4 +1,4 @@
-// days.js —— 12 天 × 3 条 = 36 条「纯代码建模」分镜：每条都是独立 Scene + 相机时间线
+// days.js —— 9 天 × 3 条 = 27 条「纯代码建模」分镜：每条都是独立 Scene + 相机时间线
 import {
   THREE, setBackdrop, applyEnv, camTrack, makeFloor, addKeyLight, addRimLight, addFillLight,
   std, phys, emissive, mesh, box, cyl, roundedPlate, tubeBetween
@@ -9,7 +9,8 @@ import {
   makeProbeRing, makeOfficeDesk, makeLithoStation, pcbMaterial,
   makeHbmCube, makeThinningStation,
   makeMlccPart, makeMlccStack, makeMlccReel, makeCarrierTape, makeMlccFeeder,
-  makePhotonicsStack, makeOpticalModule
+  makePhotonicsStack, makeOpticalModule,
+  makeEtchTool, makeEtchChamber
 } from './props.js';
 import { patternTexture } from './patterns.js';
 
@@ -932,6 +933,101 @@ export const DAYS = {
             animate: (t) => {
               const gl = mod.userData.glow;
               if (gl) gl.emissiveIntensity = 0.60 + 0.15 * Math.sin(t * 2.1);
+            }
+          };
+        }
+      },
+    ]
+  },
+
+  /* ------------------------------------------------------------------ 12-31 */
+  '2026-12-31': {
+    theme: '国产刻蚀设备里程碑：中微 6 腔 ICP 刻蚀集群机台 → 腔体剖面（3D 线圈/等离子体/多区静电吸盘） → 刻蚀产线纵深',
+    clips: [
+      {
+        title: '刻蚀机台 · 6 腔 ICP 刻蚀集群机台与 FOUP 晶圆盒登场',
+        build(renderer) {
+          renderer.toneMappingExposure = 1.0;
+          const scene = studioScene(renderer);
+          buildHall(scene, { mode: 'equip', rows: 5, zStart: -3.3, spread: 2.0 });
+          const tool = makeEtchTool();
+          tool.position.set(0, FLOOR, 0);
+          scene.add(tool);
+          addWorker(scene, 2.05, -1.35, FLOOR, 1);
+          addWorker(scene, -1.95, -2.05, FLOOR, 1);
+          hallLights(scene);
+          addKeyLight(scene, 0xeaf2ff, 34, [1.2, 2.4, 3.4], [0, 0.05, 0.3], 0.9);
+          return {
+            scene,
+            track: camTrack([
+              { t: 0, pos: [4.20, 2.90, 8.00], look: [-0.05, -0.25, 0.10], fov: 36 },
+              { t: 3.1, pos: [2.75, 1.45, 4.35], look: [0.10, 0.10, -0.05], fov: 34 },
+              { t: 5.3, pos: [1.62, 0.52, 3.05], look: [0.92, 0.08, 0.78], fov: 30 },
+              { t: 8, pos: [1.55, 0.42, 2.72], look: [0.92, 0.18, 0.80], fov: 31 },
+            ]),
+            animate: (t) => {
+              tool.userData.glow.emissiveIntensity = 0.95 + 0.22 * Math.sin(t * 1.8);
+            }
+          };
+        }
+      },
+      {
+        title: 'ICP 腔体剖面 · 3D 线圈 · 等离子体 · 多区静电吸盘 · 高深宽比刻蚀',
+        build(renderer) {
+          const scene = studioScene(renderer, { env: 'dim', bg: ['#0a0e13', '#070a0e', '#030405'], fog: [0x05070a, 0.02], floor: false });
+          renderer.toneMappingExposure = 1.12;
+          scene.add(box(2.36, 0.06, 1.0, std(0x1a2027, 0.4, 0.5), 0, -0.60, 0));
+          const ch = makeEtchChamber(); scene.add(ch);
+          addKeyLight(scene, 0xeaf2ff, 26, [0.6, 1.7, 2.1], [0, 0.62, 0], 0.95);
+          addRimLight(scene, 0xbcd4ff, 18, [-1.3, 1.1, -0.9], [0, 0.55, 0]);
+          addFillLight(scene, 0xffffff, 13, [0.3, 0.55, 1.9], [0.02, 0.1, 0.1]);
+          return {
+            scene,
+            track: camTrack([
+              { t: 0, pos: [0.55, 0.66, 6.9], look: [0.02, 0.44, 0.05], fov: 31 },
+              { t: 2.9, pos: [0.55, 1.45, 3.30], look: [0.05, 1.08, 0.0], fov: 30 },
+              { t: 5.2, pos: [0.38, 0.82, 3.35], look: [0.02, -0.02, 0.10], fov: 27 },
+              { t: 8, pos: [0.21, 0.80, 1.36], look: [0.03, 0.02, 0.165], fov: 27 },
+            ]),
+            animate: (t) => {
+              ch.userData.glow.emissiveIntensity = 1.15 + 0.25 * Math.sin(t * 1.8);
+              ch.userData.plasmaMat.opacity = 0.30 + 0.05 * Math.sin(t * 1.5);
+            }
+          };
+        }
+      },
+      {
+        title: '刻蚀产线 · 12 英寸刻蚀晶圆、成排刻蚀机台与晶圆厂纵深',
+        build(renderer) {
+          const scene = studioScene(renderer);
+          renderer.toneMappingExposure = 1.04;
+          buildHall(scene, { mode: 'equip', rows: 5, zStart: -11.4, spread: 3.75, spacing: 1.3 });
+          const toolZ = [1.55, -1.05, -3.65, -6.25, -8.85];
+          const tools = toolZ.map((zc) => {
+            const t = makeEtchTool(); t.position.set(-1.85, FLOOR, zc); t.rotation.y = Math.PI / 2; scene.add(t); return t;
+          });
+          // 前景晶圆台：12 英寸刻蚀图形晶圆
+          scene.add(cyl(0.46, 0.53, 0.86, 36, std(0x3c444d, 0.45, 0.6), 0.35, FLOOR + 0.43, 3.55));
+          scene.add(cyl(0.50, 0.50, 0.03, 36, std(0x69737e, 0.35, 0.8), 0.35, FLOOR + 0.875, 3.55));
+          const wafer = makeWafer('etch', 0.42, 0.018);
+          wafer.position.set(0.35, FLOOR + 0.89, 3.55); scene.add(wafer);
+          const agv = addAGV(scene, { x: 0.78, z0: 2.3, z1: -4.9 });
+          addWorker(scene, -0.02, 0.85, FLOOR, 1);
+          addWorker(scene, 0.52, -5.3, FLOOR, 1);
+          hallLights(scene);
+          addKeyLight(scene, 0xeaf2ff, 34, [0.9, 2.3, 4.4], [0.25, -0.12, 3.2], 0.9);
+          addKeyLight(scene, 0xeaf2ff, 40, [1.4, 2.6, 2.2], [-1.3, 0.15, 0.2], 0.95);
+          return {
+            scene,
+            track: camTrack([
+              { t: 0, pos: [0.56, 0.10, 4.15], look: [0.30, -0.17, 3.56], fov: 28 },
+              { t: 3.0, pos: [0.92, 0.50, 5.62], look: [0.28, -0.10, 2.7], fov: 31 },
+              { t: 5.5, pos: [1.30, 1.10, 6.6], look: [-0.92, 0.0, 0.3], fov: 33 },
+              { t: 8, pos: [1.80, 1.72, 8.55], look: [-1.10, 0.16, -3.3], fov: 35 },
+            ]),
+            animate: (t) => {
+              agv.g.position.z = agv.z0 + (agv.z1 - agv.z0) * smooth(t / 8);
+              tools.forEach((tt, i) => { tt.userData.glow.emissiveIntensity = 0.7 + 0.22 * Math.sin(t * 1.6 + i * 1.1); });
             }
           };
         }
