@@ -1,4 +1,4 @@
-// days.js —— 9 天 × 3 条 = 27 条「纯代码建模」分镜：每条都是独立 Scene + 相机时间线
+// days.js —— 13 天 × 3 条 = 39 条「纯代码建模」分镜：每条都是独立 Scene + 相机时间线
 import {
   THREE, setBackdrop, applyEnv, camTrack, makeFloor, addKeyLight, addRimLight, addFillLight,
   std, phys, emissive, mesh, box, cyl, roundedPlate, tubeBetween
@@ -9,9 +9,9 @@ import {
   makeProbeRing, makeOfficeDesk, makeLithoStation, pcbMaterial,
   makeHbmCube, makeThinningStation,
   makeMlccPart, makeMlccStack, makeMlccReel, makeCarrierTape, makeMlccFeeder,
-  makePhotonicsStack, makeOpticalModule,
-  makeEtchTool, makeEtchChamber
+  makePhotonicsStack, makeOpticalModule
 } from './props.js';
+import { makeEtchTool, makeEtchChamber, makeEtchWafer } from './props_etch.js';
 import { patternTexture } from './patterns.js';
 
 const FLOOR = -1.05;
@@ -1009,7 +1009,7 @@ export const DAYS = {
           // 前景晶圆台：12 英寸刻蚀图形晶圆
           scene.add(cyl(0.46, 0.53, 0.86, 36, std(0x3c444d, 0.45, 0.6), 0.35, FLOOR + 0.43, 3.55));
           scene.add(cyl(0.50, 0.50, 0.03, 36, std(0x69737e, 0.35, 0.8), 0.35, FLOOR + 0.875, 3.55));
-          const wafer = makeWafer('etch', 0.42, 0.018);
+          const wafer = makeEtchWafer(0.42, 0.018);
           wafer.position.set(0.35, FLOOR + 0.89, 3.55); scene.add(wafer);
           const agv = addAGV(scene, { x: 0.78, z0: 2.3, z1: -4.9 });
           addWorker(scene, -0.02, 0.85, FLOOR, 1);
