@@ -2,7 +2,7 @@
 """纯代码建模成片渲染：film.html（Three.js 场景）→ 无头 Chromium 逐帧 → ffmpeg → 9:16 8s MP4
 用法:
   python3 render_films.py preview 2026-12-18 1         # 三个时间点样张 → out/preview/
-  python3 render_films.py full                         # 39 条全渲染 → ../films/YYYY-MM-DD/clipN.mp4
+  python3 render_films.py full                         # 42 条全渲染 → ../films/YYYY-MM-DD/clipN.mp4
   python3 render_films.py full 2026-12-18 1            # 只渲染指定一条
 """
 import base64
@@ -78,7 +78,7 @@ def main():
     clip_arg = int(sys.argv[3]) if len(sys.argv) > 3 else None
 
     days = ["2026-12-18", "2026-12-20", "2026-12-21", "2026-12-22", "2026-12-23",
-            "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31"]
+            "2026-12-24", "2026-12-25", "2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01"]
     jobs = [(d, c) for d in days for c in (1, 2, 3)]
     if day_arg:
         jobs = [(d, c) for (d, c) in jobs if d == day_arg and (clip_arg is None or c == clip_arg)]

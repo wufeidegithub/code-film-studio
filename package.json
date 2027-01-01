@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "vendor": "node scripts/sync_vendor.mjs",
-    "check": "node --check studio/kit.js && node --check studio/patterns.js && node --check studio/props.js && node --check studio/days.js",
+    "check": "node --check studio/kit.js && node --check studio/patterns.js && node --check studio/props.js && node --check studio/props_etch.js && node --check studio/props_wafer.js && node --check studio/days.js && node --check studio/days_wafer.js",
     "serve": "python3 -m http.server 8000",
     "preview": "python3 studio/render_films.py preview",
     "render": "python3 studio/render_films.py full"

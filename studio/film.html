@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<title>纯代码建模 · 每日半导体 27 条</title>
+<title>纯代码建模 · 每日半导体 42 条</title>
 <style>
   html, body { margin: 0; padding: 0; background: #05070a; }
   canvas#c { display: block; }
@@ -12,7 +12,9 @@
 <canvas id="c"></canvas>
 <script type="module">
 import { THREE, DUR, createRenderer } from './kit.js';
-import { DAYS } from './days.js';
+import { DAYS as DAYS_BASE } from './days.js';
+import { DAY_WAFER } from './days_wafer.js';
+const DAYS = { ...DAYS_BASE, ...DAY_WAFER };
 
 const q = new URLSearchParams(location.search);
 const day = q.get('day');

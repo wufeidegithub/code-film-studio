@@ -2,7 +2,7 @@
 
 不调用 AI 生图 / 生视频，也不使用任何外部模型、贴图或素材：把分镜提示词改写成可执行的 **Three.js 程序化场景**（几何体、Canvas 程序化贴图、等距柱状环境贴图、关键帧相机时间线），由**无头 Chromium（SwiftShader 软件 WebGL）逐帧渲染**，再用 **ffmpeg** 压成 H.264 MP4。
 
-本仓库从「每日半导体写实信息流」流水线沉淀而来：13 天 × 3 条 = **39 条 8 秒 9:16 分镜**（2026-12-18、12-20 ~ 12-31）全部以代码建模出片，作为可复用的程序化短片模板库与渲染管线。
+本仓库从「每日半导体写实信息流」流水线沉淀而来：14 天 × 3 条 = **42 条 8 秒 9:16 分镜**（2026-12-18、12-20 ~ 12-31、2027-01-01）全部以代码建模出片，作为可复用的程序化短片模板库与渲染管线。
 
 ## 规格
 
@@ -35,10 +35,15 @@ code-film-studio/
 │  ├─ props_etch.js     2026-12-31 刻蚀专场道具（独立模块，保持 props.js 与上游一致）：
 │  │                    etchWaferTexture / makeEtchWafer / makeEtchTool / makeEtchProfile / makeEtchChamber
 │  │                    （6 腔 ICP 集群机台·带孔挤出刻蚀结构·ICP 腔体剖面）
+│  ├─ days_wafer.js     2027-01-01「大硅片热」独立日模块（DAY_WAFER，3 条分镜；film.html 合并进 DAYS，
+│  │                    避免整文件重推 57KB 的 days.js；内含与 days.js 同源的 studioScene/hallLights/addAGV/smooth 副本）
+│  ├─ props_wafer.js    2027-01-01 大硅片专场道具（独立模块）：
+│  │                    makeIngot / makeCzFurnace / makeWireSaw / makePolishStation / makeEpiStack / makeWaferCassette
+│  │                    （直拉单晶硅棒·CZ 单晶炉剖面·多线切割工位·CMP 抛光台·外延片剖面·晶圆片盒）
 │  ├─ patterns.js       9 张 4096² 微距贴图（Canvas 程序化绘制）：
 │  │                    interconnect / stack / hbm / litho / tsv / sic / valve / mask / eda
-│  ├─ days.js           13 天 × 3 条场景配置：标题 + 机位关键帧 + 灯光/曝光 + 物体动画
-│  ├─ film.html         单页播放器：?day=YYYY-MM-DD&clip=N（不加 capture 时浏览器实时循环预览）
+│  ├─ days.js           基础 13 天 × 3 条场景配置（12-18、12-20 ~ 12-31）：标题 + 机位关键帧 + 灯光/曝光 + 物体动画
+│  ├─ film.html         单页播放器：?day=YYYY-MM-DD&clip=N（合并 days.js + days_wafer.js 的 DAYS；不加 capture 时浏览器实时循环预览）
 │  └─ render_films.py   渲染管线：preview（三帧样张）/ full（逐帧 → ffmpeg）
 ├─ vendor/              Three.js r188 本地依赖（不入库；首次 npm run vendor 从 node_modules 同步后离线可用）
 ├─ scripts/
@@ -59,7 +64,7 @@ pip install -r requirements.txt
 python3 -m playwright install chromium   # 如本机已有 Chromium 可跳过，改用 CHROME_PATH=...
 
 # 2) 关键帧样张（0 / 4 / 8 s 三帧 → studio/out/preview/）
-python3 studio/render_films.py preview                 # 39 条全部，约 6 分钟
+python3 studio/render_films.py preview                 # 42 条全部（13 基础天 + days_wafer.js），约 6.5 分钟
 python3 studio/render_films.py preview 2026-12-24 1    # 指定某天某条，约 12–15 秒
 
 # 3) 正式成片（→ films/YYYY-MM-DD/clipN.mp4，已存在且 >100KB 自动跳过，--force 重渲）
@@ -79,7 +84,7 @@ python3 -m http.server 8000
 
 成片目录约定：`films/YYYY-MM-DD/clip{1,2,3}.mp4`，每条旁附 `clipN.json` 元信息（day / clip / title / theme）。
 
-## 13 天 × 39 条场景对照
+## 14 天 × 42 条场景对照
 
 | 日期 | 主线 | clip1（登场） | clip2（微距剖面） | clip3（远景） |
 |---|---|---|---|---|
@@ -96,11 +101,13 @@ python3 -m http.server 8000
 | 12-29 | AI 服务器 MLCC 涨价潮 | SMT 编带供料工位：转动的编带卷盘 + 台面载带（12 袋贴片）+ 不锈钢吸嘴提起一颗贴片 | MLCC 立体剖面：两端 U 形银端头 + 12 层镍内电极与 13 层陶瓷介质交替叠层，末段贴到电极尖端 | 2.5D AI 加速卡：中央 GPU + 两侧 2 颗 HBM4E + GPU 四周 68 颗 MLCC 电容墙 + 金手指 |
 | 12-30 | 国内首条 8 英寸硅光量产线通线（90nm / 氮化硅波导 / 锗外延） | 检测工位：8 英寸硅光晶圆（6×6 光芯片场区：波导束 / 微环 / 光栅点阵）+ 检测头门架（环形光源）+ 光纤探针台 + 洁净室设备列 | SOI 硅光三维剖面：Si 衬底 / BOX / Si 器件层 / SiN 波导条 + 10 齿光栅耦合器 + 倾斜光纤 + 脊形波导 + 微环（金加热电极）+ 锗探测器（双电极 + 金焊盘） | 1.6T 硅光光模块（剖开顶盖：PIC + CW 激光器 + 玻璃 FAU + 8 芯光纤带 + 蓝色 MPO）+ 1U 交换面板 8 笼子 → 数据中心机柜通道远景 |
 | 12-31 | 中微 Primo Nanova 12 英寸 ICP 刻蚀设备全球出货破 2000 腔（国产刻蚀设备里程碑） | 洁净室 6 腔 ICP 刻蚀集群机台：双 FOUP（各 11 片 12 英寸晶圆）+ 六边形真空传输腔 + 左右各 3 个工艺腔（象牙白陶瓷穹顶 + 三圈紫铜 3D 线圈 + 观察窗等离子体微光）→ 推到右前反应腔「穹顶 + 铜线圈 + 观察窗」 | ICP 腔体剖面：铝合金腔壁 + 后壁排气口 + 透明釉面陶瓷穹顶内等离子体 + 6 圈紫铜 3D 线圈 + RF 匹配盒 + 进气铜管 + 匀气喷淋盘（30 孔）+ 多区温控静电吸盘（三区环带 + 8 铜点）+ 12 英寸刻蚀晶圆 + 立体刻蚀结构（4 对叠层 + 硬掩模 + 12 圆孔 + 2 长沟槽） | 前景 12 英寸刻蚀图形晶圆（6×6 die：fin 光栅 / 接触孔 / 深沟槽）→ 后拉升高：5 台 6 腔刻蚀机台（30 只穹顶 + 铜线圈）成排纵深 + AGV + 操作员 + 洁净厂房远景 |
+| 2027-01-01 | 大硅片热：TCL 中环 82 亿投建合肥 12 英寸大硅片基地 | 直拉单晶炉（CZ）剖面：炉体正面 80° 开口 + 保温内胆 + 透明石英坩埚 + 1420℃ 硅熔体（径向渐变自发光）+ 提拉中的 12 英寸单晶硅棒（尾锥 / 等径 / 放肩 / 细颈，缓慢上升旋转）+ 上部提拉室 + 侧面控制柜与真空泵 | 三段工序横移：多线切割工位（左右导轮 + 9 根金刚线 + 横卧硅锭后端整锭 / 前段 8 片薄片）→ 化学机械抛光（抛光垫转盘 + 三道沟槽 + 修整盘 + 抛光头压片旋转）→ 12 英寸外延片剖面放大块（Si 衬底 + 埋层 + 外延层 + 器件层表面周期线条） | 前景台面 12 英寸镜面抛光片 → 后拉升高：6 台台车上的开放式晶圆舟（各 11 片竖插抛光片）成排纵深 + AGV + 2 名操作员 + 5 排设备列洁净厂房 |
 
 
 ## 实现要点
 
 - **纯程序化贴图**：`kit.js` 的 `canvasTex` + `patterns.js` 的 9 个 DRAW 函数（4096²，逻辑坐标系 2048² 放大 2 倍绘制）；`MeshPhysicalMaterial` 带 `bumpMap`（同贴图）与 clearcoat，让剖面图在斜光下有轻微浮雕感。
+- **大硅片专场（2027-01-01）**：分镜放在独立日模块 `days_wafer.js`（`DAY_WAFER['2027-01-01']`，由 `film.html` 合并进 `DAYS`），道具放在 `props_wafer.js`（独立模块，含 `makeIngot / makeCzFurnace / makeWireSaw / makePolishStation / makeEpiStack / makeWaferCassette`）：`makeCzFurnace()` 用 `CylinderGeometry` 开口（thetaStart 0.70、thetaLength 2π−1.40）做 80° 剖视炉体 + `makeCanvas` 径向渐变熔体液面（emissiveMap）；`makeWaferCassette()` 只生成 1 片 `makeWafer` 其余 `clone()`，避免重复生成 2048² 贴图拖慢渲染。
 - **刻蚀专场（12-31）**：新增 `props_etch.js`（独立模块，保持 `props.js` 与上游一致；含 `etchWaferTexture / makeEtchWafer`）：`makeEtchTool()`（6 腔集群机台：底座 + 前端装载柜 + 双 FOUP + 双 load lock + 六边形 VTM + 左右各 3 个工艺腔）、`makeEtchProfile()`（真实开孔：`THREE.Shape` + holes + `ExtrudeGeometry` 逐层挤出，4 对氧化硅/氮化硅叠层 + 硬掩模，12 圆孔 + 2 长圆沟槽）与 `makeEtchChamber()`（腔体剖面：腔壁 + 透明釉面陶瓷穹顶 + 等离子体发光体 + 6 圈铜线圈 + RF 匹配盒 + 匀气喷淋盘 30 孔 + 多区静电吸盘 + 12 英寸 `etch` 晶圆）；clip1 末帧 d≈2.0 让「穹顶 + 铜线圈 + 观察窗」同框，clip2 全程 d≥1.4，clip3 复用 5 台机台旋转 90° 成排 + 前景晶圆台 + AGV + 2 名工人。
 - **硅光专场（12-30）**：`waferTexture('photonics')` 新增 8 英寸硅光晶圆贴图（6×6 场区、波导束 45° 弯、微环、光栅点阵、划片槽）；`props.js` 新增 `makePhotonicsStack()`（SOI 剖面：衬底 / BOX / 器件层 / 光栅耦合器 / 脊形波导 / 微环 / 锗探测器 / 倾斜光纤）与 `makeOpticalModule()`（1.6T OSFP 风格：后段全高壳 + 鳍片顶盖，前段剖开露 PIC / 激光器 / 玻璃 FAU / 8 芯光纤 / MPO）；clip2 为三维剖面近摄（机位距离 ≥1.95m、fov 23~24 保证四层结构可读），clip3 从模块内部特写后拉到机柜通道。
 - **微距取景参数**：`macroClip(renderer, pat, dir, { zoom, center, exposure })` —— `zoom>1` 时贴图 RepeatWrapping 并重设 `repeat/offset`，让 9:16 窄视野覆盖更大比例图形（stack 2.0 / tsv 2.0 / valve 2.4 并居中到 `center:[1024,870]`）；`exposure` 单独压高光（litho 0.7、sic 0.85、valve 0.92）。
@@ -112,8 +119,8 @@ python3 -m http.server 8000
 
 ## 新增一天的分镜
 
-1. 在 `props.js` 补齐缺少的道具（纯几何 + Canvas 贴图，不引外部素材）；专题道具也可单独成模块（如 `props_etch.js`）。
-2. 在 `days.js` 的 `DAYS` 里加一条：`theme` + `clips: [{title, build(renderer){...}}, ...]`，每条 `build` 返回 `{scene, track(camera,t), animate?}`。
+1. 在 `props.js` 补齐缺少的道具（纯几何 + Canvas 贴图，不引外部素材）；专题道具也可单独成模块（如 `props_etch.js`、`props_wafer.js`）。
+2. 在 `days.js` 的 `DAYS` 里加一条：`theme` + `clips: [{title, build(renderer){...}}, ...]`，每条 `build` 返回 `{scene, track(camera,t), animate?}`；新日期也可写成独立日模块（参考 `days_wafer.js`：导出同结构对象，在 `film.html` 里 `...DAY_XXX` 合并进 `DAYS`）。
 3. 在 `render_films.py` 的 `days` 列表里加上新日期，先 `preview` 看 0/4/8 s 三帧，再 `full` 出片。
 
 ## 已知取舍
